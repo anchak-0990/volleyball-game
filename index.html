@@ -13,12 +13,23 @@ header a{color:#7dd3fc;text-decoration:none;font-weight:700;font-size:15px;white
 header h1{font-size:18px;letter-spacing:1px;flex:1;text-align:center;white-space:nowrap;overflow:hidden}
 #soundBtn{background:#12263f;color:#fff;border:1px solid #2b4a73;border-radius:8px;font-size:18px;padding:4px 10px;cursor:pointer}
 #stage{flex:1;display:flex;min-height:0;background:#000;touch-action:none}
-.sideBar{display:none;flex:0 0 78px;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:8px 4px}
-#bottomBar{display:none;flex:0 0 auto;background:#000;flex-direction:row;align-items:center;justify-content:space-evenly;gap:8px;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
-.tbtn{background:#1c3a5e;color:#fff;border:2px solid #3b6ea5;border-radius:14px;font-size:15px;font-weight:800;padding:14px 6px;width:66px;touch-action:none;cursor:pointer}
+.sideBar{display:none;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:8px 4px}
+#leftBar{flex:0 0 132px}
+#rightBar{flex:0 0 84px}
+#bottomBar{display:none;flex:0 0 auto;background:#000;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.tbtn{background:#1c3a5e;color:#fff;border:2px solid #3b6ea5;border-radius:14px;font-size:15px;font-weight:800;padding:14px 6px;width:72px;min-height:64px;touch-action:none;cursor:pointer}
 .tbtn:active{background:#2f5c8f}
 .tbtn.big{background:#b45309;border-color:#f59e0b}
-#bottomBar .tbtn{flex:1;max-width:130px;padding:13px 4px}
+#bottomBar .actBtns{display:flex;flex-direction:column;gap:10px;flex:0 0 148px}
+#bottomBar .tbtn{width:148px;min-height:59px;padding:10px 4px}
+.joy{position:relative;flex:0 0 auto;width:116px;height:116px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#12263f 0 34%,#0b1a2e 70%);border:2px solid #3b6ea5;touch-action:none;cursor:pointer}
+#bottomBar .joy{width:128px;height:128px}
+.joy::before,.joy::after{position:absolute;top:50%;transform:translateY(-50%);color:#7dd3fc;font-size:16px;font-weight:900;pointer-events:none}
+.joy::before{content:"◀";left:8px}
+.joy::after{content:"▶";right:8px}
+.joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7dd3fc,#2563eb 70%);border:2px solid #bfdbfe;box-shadow:0 4px 14px rgba(0,0,0,.55);transform:translate(-50%,-50%);pointer-events:none}
+.joyLabel{font-size:12px;font-weight:800;letter-spacing:1px;color:#93c5fd;text-align:center}
+#bottomBar .joyWrap{display:flex;flex-direction:column;align-items:center;gap:4px}
 #wrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:#000}
 canvas{display:block;background:#87ceeb;border-radius:4px}
 @media (pointer:coarse){
@@ -65,8 +76,8 @@ ul.rules{text-align:left;font-size:14.5px;line-height:1.5;color:#dbeafe;margin:6
 </header>
 <div id="stage">
   <div class="sideBar" id="leftBar">
-    <button class="tbtn" data-k="left">◀<br>ЛІВО</button>
-    <button class="tbtn" data-k="right">▶<br>ПРАВО</button>
+    <div class="joy" data-joy aria-label="Джойстик руху"><div class="joyKnob"></div></div>
+    <div class="joyLabel">РУХ</div>
   </div>
   <div id="wrap">
     <canvas id="cv" width="960" height="540"></canvas>
@@ -78,10 +89,14 @@ ul.rules{text-align:left;font-size:14.5px;line-height:1.5;color:#dbeafe;margin:6
   </div>
 </div>
 <div id="bottomBar">
-  <button class="tbtn" data-k="left">◀ ЛІВО</button>
-  <button class="tbtn" data-k="right">ПРАВО ▶</button>
-  <button class="tbtn" data-k="jump">⬆ СТРИБОК</button>
-  <button class="tbtn big" data-k="hit">🏐 УДАР</button>
+  <div class="joyWrap">
+    <div class="joy" data-joy aria-label="Джойстик руху"><div class="joyKnob"></div></div>
+    <div class="joyLabel">РУХ</div>
+  </div>
+  <div class="actBtns">
+    <button class="tbtn" data-k="jump">⬆ СТРИБОК</button>
+    <button class="tbtn big" data-k="hit">🏐 УДАР</button>
+  </div>
 </div>
 <script>
 "use strict";
@@ -167,6 +182,7 @@ let stageIdx=save.stage||0;
 let score=[0,0],server=0,serveMeter=0,serveDir=1,serveTimer=0,pointTimer=0,msg="",msgT=0;
 let rallyCoins=0,lastPointText="",matchCoinsStart=0,confirmNew=false,pendingBlock=null;
 const keys={left:false,right:false};
+let joyX=0; // аналоговий джойстик: -1..1, 0 = немає дотику або мертва зона
 function stage(){return STAGES[stageIdx]}
 function say(t,sec){msg=t;msgT=sec||1.6}
 function handPos(p){return {x:p.x+p.face*10,y:p.y-96}}
@@ -284,8 +300,10 @@ function spikeBall(p,quality){
   noteTouch(p.team,p);p.armT=0.4;p.cool=0.6;ball.blockable=true;ball.spikeBy=p.team;
   ball.spikeQ=quality;
   if(p.team===0){
-    // ціль: ◀ коротко за сітку, ▶ глибоко, без клавіш — середина
-    let tx=700; if(keys.left)tx=rnd(540,620); else if(keys.right)tx=rnd(770,850);
+    // ціль: ◀ коротко за сітку, ▶ глибоко, без напряму — середина
+    // (джойстик треба нахилити помітно, понад 0.35, щоб задати напрям атаки)
+    const aim=keys.left?-1:keys.right?1:(joyX<-0.35?-1:joyX>0.35?1:0);
+    let tx=700; if(aim<0)tx=rnd(540,620); else if(aim>0)tx=rnd(770,850);
     else tx=rnd(640,780);
     const spd=spikeSpeed(save.stats.power)*(0.72+quality*0.38);
     const T=clamp(Math.abs(tx-ball.x)/spd,0.3,0.75);
@@ -484,9 +502,10 @@ function update(dt){
   if(mode==="rally"||mode==="point"){
     // рух гравця
     if(mode==="rally"){
-      const spd=345;
-      if(keys.left){me.x-=spd*dt;me.face=-1;me.run+=dt*11}
-      if(keys.right){me.x+=spd*dt;me.face=1;me.run+=dt*11}
+      const spd=345; // повний нахил джойстика = та сама швидкість, що й стрілки
+      const keyDir=(keys.right?1:0)-(keys.left?1:0);
+      const move=keyDir!==0?keyDir:joyX;
+      if(move!==0){me.x+=move*spd*dt;me.face=move<0?-1:1;me.run+=dt*11*Math.abs(move)}
       me.x=clamp(me.x,104,462);
       aiThink(dt);
     }
@@ -697,9 +716,9 @@ function drawHUD(){
   }
   if(mode==="rally"){
     ctx.font="700 12.5px system-ui";ctx.textAlign="center";ctx.fillStyle="rgba(255,255,255,.92)";
-    const hint=ball.side===0&&ball.touches===2?"Атака: ⬆ стрибок + УДАР біля сітки (◀ коротко, ▶ глибоко)"
+    const hint=ball.side===0&&ball.touches===2?"Атака: ⬆ стрибок + УДАР біля сітки (джойстик ◀ коротко, ▶ глибоко)"
       :ball.side===0&&ball.touches===1?"Пас: підійди до м'яча й натисни УДАР"
-      :"Рух ◀ ▶ · прийом УДАР · блок: стрибок біля сітки + УДАР";
+      :"Рух: джойстик або ◀ ▶ · прийом УДАР · блок: стрибок біля сітки + УДАР";
     ctx.fillStyle="rgba(2,6,23,.55)";const w=ctx.measureText(hint).width+22;
     ctx.beginPath();ctx.roundRect(480-w/2,H-26,w,20,8);ctx.fill();
     ctx.fillStyle="#e2e8f0";ctx.fillText(hint,480,H-12);
@@ -749,7 +768,7 @@ function showMenu(){
     "<button class='btn' id='btnTrain'>🏋️ Тренування</button>"+
     "<button class='btn grey' id='btnRules'>📖 Як грати</button>"+
     (save.started?"<button class='btn grey' id='btnNew'>🔄 ЗАНОВО (нова кар'єра)</button>":"")+
-    "<p class='small'>Ноутбук: <kbd>A</kbd>/<kbd>D</kbd> або <kbd>←</kbd>/<kbd>→</kbd> — рух, <kbd>W</kbd>/<kbd>↑</kbd> — стрибок, <kbd>Пробіл</kbd>/<kbd>S</kbd>/<kbd>↓</kbd> — удар. Телефон: кнопки збоку або внизу, не на полі.</p>"
+    "<p class='small'>Ноутбук: <kbd>A</kbd>/<kbd>D</kbd> або <kbd>←</kbd>/<kbd>→</kbd> — рух, <kbd>W</kbd>/<kbd>↑</kbd> — стрибок, <kbd>Пробіл</kbd>/<kbd>S</kbd>/<kbd>↓</kbd> — удар. Телефон: джойстик ліворуч (горизонтально) або внизу ліворуч (вертикально) — рух, сила нахилу = швидкість, вгору/вниз нічого не робить; кнопки СТРИБОК і УДАР праворуч. Керування не на полі.</p>"
   );
   bindStageChips();
   $("btnPlay").onclick=()=>startMatch(stageIdx);
@@ -793,7 +812,7 @@ function showRules(){
     "<li><b>Подача:</b> шкала сили бігає туди-сюди. Натисни УДАР у зеленій зоні — подача буде сильною й точною. Занадто слабко — м'яч у сітку, занадто сильно — в аут.</li>"+
     "<li><b>Прийом:</b> жовте кільце на підлозі показує, куди впаде м'яч. Стань туди й натисни УДАР, коли м'яч близько, — він полетить партнеру.</li>"+
     "<li><b>Пас:</b> другий дотик ставить м'яч високо біля сітки. Якщо партнер прийняв — пас ставиш ти, а атакує партнер. Якщо прийняв ти — пас ставить партнер, а атакуєш ти.</li>"+
-    "<li><b>Атака:</b> стрибни (⬆) біля сітки й натисни УДАР, коли м'яч над тобою. Тримай ◀ — удар коротко за сітку, ▶ — глибоко в кінець майданчика.</li>"+
+    "<li><b>Атака:</b> стрибни (⬆) біля сітки й натисни УДАР, коли м'яч над тобою. Тримай ◀ або нахили джойстик ліворуч — удар коротко за сітку, ▶ або джойстик праворуч — глибоко в кінець майданчика; без напряму — у середину.</li>"+
     "<li><b>Блок:</b> коли суперник атакує, стрибни біля сітки й натисни УДАР у стрибку — руки перекриють м'яч.</li>"+
     "<li><b>Рахунок:</b> очко за кожен розіграш, подає той, хто виграв очко — як у справжньому волейболі. Щоб матч не тривав вічно, граємо <b>скорочено: один сет до 15</b> замість 25, але різниця щонайменше 2 очки чесна (14:14 — граємо далі). <b>Фінал чемпіонату світу — до 25</b>, як справжній сет.</li>"+
     "<li><b>Глядачі:</b> цифра вгорі чесна для етапу: 12 друзів на пляжі, 85 у шкільному залі, 420 в академії, 2 800 у професійній лізі, 9 500 на великій арені й 18 000 на чемпіонаті світу. Крапки на трибунах — лише малюнок, а не кожна людина окремо.</li>"+
@@ -840,19 +859,41 @@ window.addEventListener("keyup",e=>{
 document.querySelectorAll(".tbtn").forEach(b=>{
   const k=b.dataset.k;
   const down=e=>{e.preventDefault();
-    if(k==="left")keys.left=true;
-    else if(k==="right")keys.right=true;
-    else if(k==="jump")myJump();
+    if(k==="jump")myJump();
     else if(k==="hit")myAction();
   };
-  const up=e=>{e.preventDefault();
-    if(k==="left")keys.left=false;
-    if(k==="right")keys.right=false;
-  };
+  const up=e=>{e.preventDefault();};
   b.addEventListener("pointerdown",down);
   b.addEventListener("pointerup",up);
   b.addEventListener("pointercancel",up);
   b.addEventListener("pointerleave",up);
+});
+
+/* Аналоговий джойстик: рухає лише горизонтальна вісь (вид збоку);
+   нахил угору/вниз нічого не робить. Повний нахил = 1 = та сама
+   швидкість, що й зі стрілками; мертва зона відсікає випадкові дотики. */
+const JOY_DEAD=0.16;
+function joyAxis(ax,dead){const a=clamp(ax,-1,1),m=Math.abs(a);return m<=dead?0:Math.sign(a)*(m-dead)/(1-dead)}
+function setJoyVisual(dx,dy){document.querySelectorAll(".joyKnob").forEach(k=>{k.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))"})}
+function resetJoy(){joyX=0;setJoyVisual(0,0)}
+document.querySelectorAll("[data-joy]").forEach(joy=>{
+  let pid=null;
+  const move=e=>{
+    const r=joy.getBoundingClientRect();
+    const max=r.width/2-26; // радіус бази мінус радіус ручки: ручка не виходить за коло
+    let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const len=Math.hypot(dx,dy);
+    if(len>max){dx*=max/len;dy*=max/len}
+    joyX=joyAxis(dx/max,JOY_DEAD);
+    setJoyVisual(dx,dy);
+  };
+  const end=e=>{if(e.pointerId===pid){pid=null;resetJoy()}};
+  joy.addEventListener("pointerdown",e=>{e.preventDefault();pid=e.pointerId;try{joy.setPointerCapture(pid)}catch(err){}move(e)});
+  joy.addEventListener("pointermove",e=>{if(e.pointerId===pid){e.preventDefault();move(e)}});
+  joy.addEventListener("pointerup",end);
+  joy.addEventListener("pointercancel",end);
+  window.addEventListener("pointerup",end);
+  window.addEventListener("pointercancel",end);
 });
 
 /* ---------- Розмір полотна: поле не ховається під кнопками ---------- */
@@ -864,7 +905,7 @@ function resize(){
 }
 window.addEventListener("resize",resize);
 if(window.ResizeObserver)new ResizeObserver(resize).observe($("wrap"));
-window.addEventListener("blur",()=>{keys.left=false;keys.right=false});
+window.addEventListener("blur",()=>{keys.left=false;keys.right=false;resetJoy()});
 
 /* ---------- Старт ---------- */
 resetPositions(0);
