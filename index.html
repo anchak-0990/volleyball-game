@@ -112,7 +112,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const $=id=>document.getElementById(id);
 
-/* ---------- Спорт: 6 етапів, глядачі ростуть логічно ---------- */
+/* ---------- Кар'єра: 6 етапів, глядачі ростуть логічно ---------- */
 const STAGES=[
  {name:"Пляж / двір",      icon:"🏖️",opp:"Друзі з пляжу",        skill:0.30,spectators:12,    target:15,winCoins:80, bg:"beach"},
  {name:"Шкільна ліга",     icon:"🏫",opp:"Шкільна команда",      skill:0.40,spectators:85,    target:15,winCoins:120, bg:"gym"},
@@ -758,7 +758,7 @@ function showMenu(){
   const cont=save.match&&save.match.stage===stageIdx;
   show(
     "<h2>🏐 ВОЛЕЙБОЛ</h2>"+
-    "<p>Ти й партнер проти двох суперників. Спорт: від пляжу до чемпіонату світу.</p>"+
+    "<p>Ти й партнер проти двох суперників. Кар'єра: від пляжу до чемпіонату світу.</p>"+
     stageChips()+
     "<p><b>"+st.icon+" "+st.name+"</b> · суперники: "+st.opp+"<br>"+
     "👥 Глядачів: <b>"+fmt(st.spectators)+"</b> · сет до <b>"+st.target+"</b> очок, різниця щонайменше 2</p>"+
@@ -767,7 +767,7 @@ function showMenu(){
     "<button class='btn orange' id='btnPlay'>🏐 "+(cont?"НОВИЙ МАТЧ":"ГРАТИ")+"</button><br>"+
     "<button class='btn' id='btnTrain'>🏋️ Тренування</button>"+
     "<button class='btn grey' id='btnRules'>📖 Як грати</button>"+
-    (save.started?"<button class='btn grey' id='btnNew'>🔄 ЗАНОВО (новий спорт)</button>":"")+
+    (save.started?"<button class='btn grey' id='btnNew'>🔄 ЗАНОВО (нова кар'єра)</button>":"")+
     "<p class='small'>Ноутбук: <kbd>A</kbd>/<kbd>D</kbd> або <kbd>←</kbd>/<kbd>→</kbd> — рух, <kbd>W</kbd>/<kbd>↑</kbd> — стрибок, <kbd>Пробіл</kbd>/<kbd>S</kbd>/<kbd>↓</kbd> — удар. Телефон: джойстик ліворуч (горизонтально) або внизу ліворуч (вертикально) — рух, сила нахилу = швидкість, вгору/вниз нічого не робить; кнопки СТРИБОК і УДАР праворуч. Керування не на полі.</p>"
   );
   bindStageChips();
@@ -829,7 +829,7 @@ function showMatchEnd(winner,earned,bonus){
     (bonus?" (очки + перемога "+bonus+")":" (тільки за очки — перемога дає ще "+st.winCoins+")")+
     "<br>Усього монет: <b class='coins'>"+save.coins+" 🪙</b></p>"+
     (won&&!last?"<p>Відкрито наступний етап: <b>"+STAGES[stageIdx+1].icon+" "+STAGES[stageIdx+1].name+"</b> (👥 "+fmt(STAGES[stageIdx+1].spectators)+")</p>":"")+
-    (won&&last?"<p>Ти пройшов увесь спортивний шлях: від пляжу до чемпіонату світу! Можна перегравати фінал або почати спорт заново в меню.</p>":"")+
+    (won&&last?"<p>Ти пройшов усю кар'єру: від пляжу до чемпіонату світу! Можна перегравати фінал або почати кар'єру заново в меню.</p>":"")+
     (!won?"<p>Не здавайся: потренуйся за монети й спробуй ще раз. Повільніше рухайся до жовтого кільця — воно чесно показує місце падіння.</p>":"")+
     (won&&!last?"<button class='btn green' id='btnNext'>▶ Далі: "+STAGES[stageIdx+1].name+"</button>":"")+
     "<button class='btn orange' id='btnAgain'>🔁 "+(won?"Грати ще раз":"Реванш")+"</button>"+
